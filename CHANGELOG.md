@@ -5,10 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- `Builder.save_html(filepath, js_source='local')` embeds the Escher JavaScript bundled with the Python package instead of loading it from unpkg, so the saved page matches the installed version and works offline. By default (`js_source='cdn'`) the page still loads `escher.min.js` from unpkg for the version in `package.json`, which runs the published npm code even when the installed package is newer.
+
 ### Changed
 - The JavaScript is built with Vite instead of webpack and Babel. `dist/escher.js`, `dist/escher.min.js` and the `escher` global are unchanged, and CSS is still injected by the script. The output targets ES2015, which the webpack bundle already required through its dependencies.
 - Building from source requires Node.js 18 or later.
-- `Builder.save_html` now embeds the Escher JavaScript bundled with the Python package, so the saved page matches the installed version and works offline. Previously it loaded `escher.min.js` from unpkg for the version in `package.json`, so a page saved from an unreleased install ran older code. Pass `js_source='cdn'` for the old, smaller output.
 
 ### Fixed
 - `py/escher/static/escher.min.js` (and its `package.json`) had not been regenerated since 2025-10-27. CI now checks that everything in `py/escher/static` matches a fresh `npm run build && npm run copy`.

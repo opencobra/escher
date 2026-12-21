@@ -656,7 +656,7 @@ class Builder(anywidget.AnyWidget):
                          'features) or the save_html option to generate a'
                          'standalone HTML file that loads the map.'))
 
-    def save_html(self, filepath, js_source='local'):
+    def save_html(self, filepath, js_source='cdn'):
         """Save an HTML file containing the map.
 
         :param string filepath:
@@ -665,12 +665,14 @@ class Builder(anywidget.AnyWidget):
 
         :param string js_source:
 
-            Where the page gets the Escher JavaScript. With 'local' (the
-            default), the copy bundled with this Python package is embedded in
-            the file, so the page matches the installed version of Escher and
-            works offline. With 'cdn', the page loads it from unpkg.com for the
-            version in ``escher.__version__``, which makes a smaller file but
-            only works if that version is published on npm.
+            Where the page gets the Escher JavaScript. With 'cdn' (the
+            default), the page loads it from unpkg.com for the version in
+            ``escher.__version__``. That keeps the file small, but the page runs
+            the code published on npm for that version, which can be older than
+            the installed package (for example, when installed from git). With
+            'local', the copy bundled with this Python package is embedded in
+            the file (about 0.5 MB), so the page matches the installed version
+            of Escher and works offline.
 
         """
         if js_source == 'local':

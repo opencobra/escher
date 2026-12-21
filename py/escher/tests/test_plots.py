@@ -140,7 +140,7 @@ def _save_html_text(tmpdir, **kwargs):
 
 
 def test_save_html_embeds_bundled_js(tmpdir):
-    html = _save_html_text(tmpdir)
+    html = _save_html_text(tmpdir, js_source='local')
     bundle = _read_bundled_js()
     # the JavaScript comes from the installed package, not from a CDN
     assert bundle in html
@@ -166,8 +166,10 @@ def test_bundled_js_inlines_cleanly():
     assert not re.search(r'</script', _read_bundled_js(), flags=re.IGNORECASE)
 
 
-def test_save_html_cdn(tmpdir):
-    html = _save_html_text(tmpdir, js_source='cdn')
+@mark.parametrize('kwargs', [{}, {'js_source': 'cdn'}])
+def test_save_html_cdn(tmpdir, kwargs):
+    # loading from the CDN is the default
+    html = _save_html_text(tmpdir, **kwargs)
     look_for_string(html, '<script src="%s"></script>' % get_url('escher_min'))
     assert len(html) < 10000
 
