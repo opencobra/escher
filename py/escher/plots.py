@@ -1,4 +1,4 @@
-from escher.urls import get_url, root_directory
+from escher.urls import get_url, get_filepath, root_directory
 from escher.util import b64dump
 from escher.version import __version__
 from escher import rc
@@ -28,6 +28,17 @@ from typing import Optional
 
 # set up jinja2 template location
 env = Environment(loader=PackageLoader('escher', 'templates'))
+
+
+def _read_bundled_js():
+    """Return the Escher bundle shipped in escher/static, ready to inline in a
+    <script> element."""
+    with open(get_filepath('escher_min_js'), encoding='utf-8') as f:
+        js = f.read()
+    # The source map is not shipped next to the HTML file
+    js = re.sub(r'\n//# sourceMappingURL=\S+\s*$', '\n', js)
+    # "</script" in a string or regex would end the <script> element early
+    return re.sub(r'</(script)', r'<\\/\1', js, flags=re.IGNORECASE)
 
 
 # server management
@@ -645,14 +656,35 @@ class Builder(anywidget.AnyWidget):
                          'features) or the save_html option to generate a'
                          'standalone HTML file that loads the map.'))
 
-    def save_html(self, filepath):
+    def save_html(self, filepath, js_source='cdn'):
         """Save an HTML file containing the map.
 
         :param string filepath:
 
             The name of the HTML file.
 
+        :param string js_source:
+
+            Where the page gets the Escher JavaScript. With 'cdn' (the
+            default), the page loads it from unpkg.com for the version in
+            ``escher.__version__``. That keeps the file small, but the page runs
+            the code published on npm for that version, which can be older than
+            the installed package (for example, when installed from git). With
+            'local', the copy bundled with this Python package is embedded in
+            the file (about 0.5 MB), so the page matches the installed version
+            of Escher and works offline.
+
         """
+        if js_source == 'local':
+            escher_js = _read_bundled_js()
+            escher_url = None
+        elif js_source == 'cdn':
+            escher_js = None
+            escher_url = get_url('escher_min')
+        else:
+            raise ValueError("js_source must be 'local' or 'cdn', not %r"
+                             % (js_source,))
+
         options = {}
         for key in self.traits(option=True):
             val = getattr(self, key)
@@ -664,7 +696,8 @@ class Builder(anywidget.AnyWidget):
         embedded_css_b64 = (b64dump(self.embedded_css)
                             if self.embedded_css is not None else None)
         html = template.render(
-            escher_url=get_url('escher_min'),
+            escher_js=escher_js,
+            escher_url=escher_url,
             embedded_css_b64=embedded_css_b64,
             map_data_json_b64=b64dump(self._loaded_map_json),
             model_data_json_b64=b64dump(self._loaded_model_json),

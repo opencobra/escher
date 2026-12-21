@@ -20,10 +20,11 @@ jobs:
       - run: yarn install --frozen-lockfile
       - run: yarn test
       - run: yarn build
-      - name: Check that the committed widget bundle is up to date
+      - run: yarn copy
+      - name: Check that the bundles committed in py/escher/static are up to date
         run: |
-          git diff --exit-code --stat py/escher/static/escher-widget.js || {
-            echo "::error::py/escher/static/escher-widget.js is out of date. Run 'npm run build' and commit the result."
+          git diff --exit-code --stat py/escher/static || {
+            echo "::error::py/escher/static is out of date. Run 'npm run build && npm run copy' and commit the result."
             exit 1
           }
 
