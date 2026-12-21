@@ -1,2 +1,5 @@
-# Build artifact checked by CI against a fresh build; keep it byte-for-byte.
+# Build artifacts checked by CI against a fresh build; keep them byte-for-byte.
 py/escher/static/escher-widget.js -text
+py/escher/static/escher.min.js -text
+py/escher/static/escher.min.js.map -text
+py/escher/static/package.json -text

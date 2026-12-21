@@ -12,6 +12,7 @@ root_directory = realpath(join(dirname(__file__), '..'))
 # relative to root_directory
 _escher_local = {
     'map_jsonschema': 'escher/static/jsonschema/1-0-0',
+    'escher_min_js': 'escher/static/escher.min.js',
 }
 
 _escher_web = {

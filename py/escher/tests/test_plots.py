@@ -2,6 +2,7 @@ from escher import __schema_version__, __map_model_version__
 from escher import Builder
 from escher.plots import (
     _load_resource,
+    _read_bundled_js,
     server_index,
     model_json_for_name,
     map_json_for_name,
@@ -129,6 +130,51 @@ def test_save_html_embedded_css(tmpdir):
         html,
         "embedded_css = b64DecodeUnicode('dXNlbGVzc19jc3M=')",
     )
+
+
+def _save_html_text(tmpdir, **kwargs):
+    filepath = join(str(tmpdir), 'builder.html')
+    Builder().save_html(filepath, **kwargs)
+    with open(filepath, 'r', encoding='utf-8') as f:
+        return f.read()
+
+
+def test_save_html_embeds_bundled_js(tmpdir):
+    html = _save_html_text(tmpdir)
+    bundle = _read_bundled_js()
+    # the JavaScript comes from the installed package, not from a CDN
+    assert bundle in html
+    assert 'unpkg.com' not in html
+    assert 'sourceMappingURL' not in html
+    # exactly one closing tag per <script> element
+    assert html.count('<script') == html.count('</script>') == 2
+    # the bundle has non-ASCII characters, so the charset must come first
+    assert html.index('<meta charset="utf-8"/>') < 1024
+
+
+def test_read_bundled_js_escapes_closing_script_tags(tmpdir, monkeypatch):
+    fake = join(str(tmpdir), 'escher.min.js')
+    with open(fake, 'w', encoding='utf-8') as f:
+        f.write('var a="</script>",b="</SCRIPT>";\n'
+                '//# sourceMappingURL=escher.min.js.map\n')
+    monkeypatch.setattr('escher.plots.get_filepath', lambda key: fake)
+    js = _read_bundled_js()
+    assert js == 'var a="<\\/script>",b="<\\/SCRIPT>";\n'
+
+
+def test_bundled_js_inlines_cleanly():
+    assert not re.search(r'</script', _read_bundled_js(), flags=re.IGNORECASE)
+
+
+def test_save_html_cdn(tmpdir):
+    html = _save_html_text(tmpdir, js_source='cdn')
+    look_for_string(html, '<script src="%s"></script>' % get_url('escher_min'))
+    assert len(html) < 10000
+
+
+def test_save_html_bad_js_source(tmpdir):
+    with raises(ValueError):
+        _save_html_text(tmpdir, js_source='nowhere')
 
 
 def test_Builder_options():
